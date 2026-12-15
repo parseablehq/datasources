@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title>Corelight</title>
+  <defs>
+    <linearGradient id="corelight-gradient" x1="8" y1="56" x2="56" y2="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00e676"/>
+      <stop offset="1" stop-color="#b7f34a"/>
+    </linearGradient>
+  </defs>
+  <path d="M52 17.5A24 24 0 1 0 52 46.5" fill="none" stroke="url(#corelight-gradient)" stroke-width="9" stroke-linecap="round"/>
+</svg>

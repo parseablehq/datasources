@@ -35,6 +35,23 @@
       "required": ["logo"],
       "additionalProperties": false
     },
+    "configuration": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "language": { "type": "string", "enum": ["yaml", "json", "bash", "toml"] },
+        "template": { "type": "string", "minLength": 1 },
+        "help": { "type": "string", "minLength": 1 },
+        "telemetry_types": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/telemetryType" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": ["title", "language", "template"],
+      "additionalProperties": false
+    },
     "integration": {
       "type": "object",
       "properties": {
@@ -54,7 +71,8 @@
         },
         "description": { "type": "string", "minLength": 1 },
         "links": { "$ref": "#/$defs/links" },
-        "assets": { "$ref": "#/$defs/assets" }
+        "assets": { "$ref": "#/$defs/assets" },
+        "configuration": { "$ref": "#/$defs/configuration" }
       },
       "required": [
         "id",

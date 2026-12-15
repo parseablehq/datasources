@@ -978,6 +978,26 @@
     ]
   },
   {
+    "id": "corelight",
+    "name": "Corelight",
+    "resource": "security",
+    "telemetry_types": [
+      "logs"
+    ],
+    "tokens": [
+      "corelight",
+      "send",
+      "network",
+      "security",
+      "telemetry",
+      "to",
+      "parseable",
+      "through",
+      "vector",
+      "logs"
+    ]
+  },
+  {
     "id": "falco",
     "name": "Falco",
     "resource": "security",

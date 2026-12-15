@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/syslog-ng.svg"
+  },
+  "configuration": {
+    "title": "Syslog-ng configuration",
+    "language": "bash",
+    "template": "destination d_parseable {\n  http(\n    url(\"{{ingestion_url}}\")\n    method(\"POST\")\n    headers(\n      \"Content-Type: application/json\"\n      \"Authorization: Bearer {{api_key}}\"\n      \"X-P-Stream: {{stream_name}}\"\n      {{tenant_header_syslog}}\n    )\n    body(\"$(format-json --scope rfc5424 --scope nv-pairs)\")\n  );\n};\n\nlog {\n  source(s_src);\n  destination(d_parseable);\n};",
+    "help": "Use your existing source block if syslog-ng already receives events."
   }
 }

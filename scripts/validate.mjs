@@ -73,6 +73,32 @@ for (const file of files) {
     );
   }
 
+  if (obj.configuration) {
+    const { title, language, template, help, telemetry_types } = obj.configuration;
+    if (typeof title !== "string" || title.length === 0) {
+      throw new Error(`configuration.title must be a non-empty string in ${relPath}`);
+    }
+    if (!["yaml", "json", "bash", "toml"].includes(language)) {
+      throw new Error(`Invalid configuration.language in ${relPath}`);
+    }
+    if (typeof template !== "string" || template.length === 0) {
+      throw new Error(`configuration.template must be a non-empty string in ${relPath}`);
+    }
+    if (help !== undefined && (typeof help !== "string" || help.length === 0)) {
+      throw new Error(`configuration.help must be a non-empty string in ${relPath}`);
+    }
+    if (telemetry_types !== undefined) {
+      if (!Array.isArray(telemetry_types) || telemetry_types.length === 0) {
+        throw new Error(`configuration.telemetry_types must be a non-empty array in ${relPath}`);
+      }
+      for (const type of telemetry_types) {
+        if (!allowedTelemetry.has(type) || !obj.telemetry_types.includes(type)) {
+          throw new Error(`Invalid configuration telemetry type "${type}" in ${relPath}`);
+        }
+      }
+    }
+  }
+
   byId.set(obj.id, obj);
 }
 

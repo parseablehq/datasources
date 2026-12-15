@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/aws-ecs.svg"
+  },
+  "configuration": {
+    "title": "AWS FireLens output configuration",
+    "language": "bash",
+    "template": "[OUTPUT]\n    Name   http\n    Match  *\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+    "help": "Use this Fluent Bit output with the FireLens log router in your ECS task definition."
   }
 }

@@ -10,5 +10,12 @@
   },
   "assets": {
     "logo": "assets/fluent-bit.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration",
+    "language": "bash",
+    "telemetry_types": ["logs"],
+    "template": "[INPUT]\n    Name              tail\n    Path              /var/log/containers/*.log\n    Parser            cri\n    Tag               logs.*\n    Mem_Buf_Limit     50MB\n    Skip_Long_Lines   On\n\n[OUTPUT]\n    Name   http\n    Match  logs.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+    "help": "Change the input path and parser to match the logs Fluent Bit should collect."
   }
 }

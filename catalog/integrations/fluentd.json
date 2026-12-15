@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/fluentD.svg"
+  },
+  "configuration": {
+    "title": "Fluentd configuration",
+    "language": "bash",
+    "template": "<source>\n  @type tail\n  path /var/log/myapp/*.log\n  pos_file /var/log/fluentd/myapp.pos\n  tag myapp.logs\n  <parse>\n    @type json\n  </parse>\n</source>\n\n<match myapp.logs>\n  @type http\n  endpoint {{ingestion_url}}\n  http_method post\n  content_type application/json\n  json_array true\n  headers {\"Authorization\":\"Bearer {{api_key}}\",\"X-P-Stream\":\"{{stream_name}}\"{{tenant_header_json}}}\n\n  <format>\n    @type json\n  </format>\n\n  <buffer>\n    @type file\n    path /var/log/fluentd/buffer/parseable\n    flush_interval 5s\n  </buffer>\n</match>",
+    "help": "Change the source path, parser, and tag to match your Fluentd pipeline."
   }
 }

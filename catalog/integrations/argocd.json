@@ -13,5 +13,11 @@
   },
   "assets": {
     "logo": "assets/argo-cd.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for ArgoCD",
+    "language": "bash",
+    "template": "[SERVICE]\n    Flush     5\n    Log_Level info\n\n[INPUT]\n    Name   tail\n    Path   /var/log/containers/argocd-*.log\n    Parser cri\n    Tag    argocd.*\n\n[FILTER]\n    Name      kubernetes\n    Match     argocd.*\n    Merge_Log On\n\n[OUTPUT]\n    Name   http\n    Match  argocd.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}\n    {{tenant_header_fluent_bit}}",
+    "help": "Deploy Fluent Bit where it can read ArgoCD container logs."
   }
 }

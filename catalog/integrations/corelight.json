@@ -1,0 +1,22 @@
+{
+  "id": "corelight",
+  "name": "Corelight",
+  "resource": "security",
+  "telemetry_types": [
+    "logs"
+  ],
+  "description": "Send Corelight network security telemetry to Parseable through Vector",
+  "isOtel": false,
+  "links": {
+    "docs": "https://www.parseable.com/docs/ingest-data/security/corelight"
+  },
+  "assets": {
+    "logo": "assets/corelight.svg"
+  },
+  "configuration": {
+    "title": "Vector configuration",
+    "language": "toml",
+    "template": "[sources.corelight]\ntype = \"syslog\"\nmode = \"tcp\"\naddress = \"0.0.0.0:5514\"\n\n[transforms.corelight_json]\ntype = \"remap\"\ninputs = [\"corelight\"]\nsource = '''\nevent = parse_json!(.message)\n. = merge(., event)\n.source = \"corelight\"\n'''\n\n[sinks.parseable]\ntype = \"http\"\ninputs = [\"corelight_json\"]\nuri = \"{{ingestion_url}}\"\nmethod = \"post\"\ncompression = \"gzip\"\n\n[sinks.parseable.encoding]\ncodec = \"json\"\n\n[sinks.parseable.request.headers]\nContent-Type = \"application/json\"\nAuthorization = \"Bearer {{api_key}}\"\nX-P-Stream = \"{{stream_name}}\"\n{{tenant_header}}",
+    "help": "Configure Corelight to send TCP syslog to the Vector host on port 5514."
+  }
+}

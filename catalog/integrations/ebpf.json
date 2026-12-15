@@ -14,5 +14,12 @@
   },
   "assets": {
     "logo": "assets/ebpf.svg"
+  },
+  "configuration": {
+    "title": "Vector configuration for Tetragon",
+    "language": "toml",
+    "telemetry_types": ["logs"],
+    "template": "[sources.tetragon]\ntype = \"file\"\ninclude = [\"/var/run/cilium/tetragon/tetragon.log\"]\nread_from = \"beginning\"\n\n[transforms.tetragon_json]\ntype = \"remap\"\ninputs = [\"tetragon\"]\nsource = \". = parse_json!(.message)\"\n\n[sinks.parseable]\ntype = \"http\"\ninputs = [\"tetragon_json\"]\nuri = \"{{ingestion_url}}\"\nmethod = \"post\"\ncompression = \"gzip\"\n\n[sinks.parseable.encoding]\ncodec = \"json\"\n\n[sinks.parseable.request.headers]\nContent-Type = \"application/json\"\nAuthorization = \"Bearer {{api_key}}\"\nX-P-Stream = \"{{stream_name}}\"\n{{tenant_header}}",
+    "help": "Mount Tetragon's log path into Vector when both run in Kubernetes."
   }
 }

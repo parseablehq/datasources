@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/falco.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for Falco",
+    "language": "yaml",
+    "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: tail\n      path: /var/log/falco/events.json\n      tag: falco\n      parser: json\n\n  outputs:\n    - name: http\n      match: falco\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+    "help": "Enable Falco JSON file output and mount its log directory into Fluent Bit."
   }
 }

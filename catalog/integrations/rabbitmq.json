@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/rabbitmq.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for RabbitMQ",
+    "language": "yaml",
+    "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: rabbitmq\n      host: rabbitmq\n      port: 5672\n      user: guest\n      password: guest\n      queue: logs\n      vhost: /\n\n  outputs:\n    - name: http\n      match: '*'\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+    "help": "Replace the RabbitMQ connection, queue, and credentials before starting Fluent Bit."
   }
 }

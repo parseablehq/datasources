@@ -49,6 +49,15 @@
         "assets": {
           "logo": "assets/ebpf.svg"
         },
+        "configuration": {
+          "title": "Vector configuration for Tetragon",
+          "language": "toml",
+          "telemetry_types": [
+            "logs"
+          ],
+          "template": "[sources.tetragon]\ntype = \"file\"\ninclude = [\"/var/run/cilium/tetragon/tetragon.log\"]\nread_from = \"beginning\"\n\n[transforms.tetragon_json]\ntype = \"remap\"\ninputs = [\"tetragon\"]\nsource = \". = parse_json!(.message)\"\n\n[sinks.parseable]\ntype = \"http\"\ninputs = [\"tetragon_json\"]\nuri = \"{{ingestion_url}}\"\nmethod = \"post\"\ncompression = \"gzip\"\n\n[sinks.parseable.encoding]\ncodec = \"json\"\n\n[sinks.parseable.request.headers]\nContent-Type = \"application/json\"\nAuthorization = \"Bearer {{api_key}}\"\nX-P-Stream = \"{{stream_name}}\"\n{{tenant_header}}",
+          "help": "Mount Tetragon's log path into Vector when both run in Kubernetes."
+        },
         "resource_label": "eBPF",
         "resource_order": 2
       }
@@ -288,6 +297,15 @@
         "assets": {
           "logo": "assets/fluent-bit.svg"
         },
+        "configuration": {
+          "title": "Fluent Bit configuration",
+          "language": "bash",
+          "telemetry_types": [
+            "logs"
+          ],
+          "template": "[INPUT]\n    Name              tail\n    Path              /var/log/containers/*.log\n    Parser            cri\n    Tag               logs.*\n    Mem_Buf_Limit     50MB\n    Skip_Long_Lines   On\n\n[OUTPUT]\n    Name   http\n    Match  logs.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+          "help": "Change the input path and parser to match the logs Fluent Bit should collect."
+        },
         "resource_label": "Telemetry Agents",
         "resource_order": 4
       },
@@ -306,6 +324,12 @@
         "assets": {
           "logo": "assets/fluentD.svg"
         },
+        "configuration": {
+          "title": "Fluentd configuration",
+          "language": "bash",
+          "template": "<source>\n  @type tail\n  path /var/log/myapp/*.log\n  pos_file /var/log/fluentd/myapp.pos\n  tag myapp.logs\n  <parse>\n    @type json\n  </parse>\n</source>\n\n<match myapp.logs>\n  @type http\n  endpoint {{ingestion_url}}\n  http_method post\n  content_type application/json\n  json_array true\n  headers {\"Authorization\":\"Bearer {{api_key}}\",\"X-P-Stream\":\"{{stream_name}}\"{{tenant_header_json}}}\n\n  <format>\n    @type json\n  </format>\n\n  <buffer>\n    @type file\n    path /var/log/fluentd/buffer/parseable\n    flush_interval 5s\n  </buffer>\n</match>",
+          "help": "Change the source path, parser, and tag to match your Fluentd pipeline."
+        },
         "resource_label": "Telemetry Agents",
         "resource_order": 4
       },
@@ -323,6 +347,12 @@
         },
         "assets": {
           "logo": "assets/logstash.svg"
+        },
+        "configuration": {
+          "title": "Logstash pipeline",
+          "language": "bash",
+          "template": "input {\n  beats {\n    port => 5044\n  }\n}\n\nfilter {\n  mutate {\n    add_field => { \"source_agent\" => \"logstash\" }\n  }\n}\n\noutput {\n  http {\n    url => \"{{ingestion_url}}\"\n    http_method => \"post\"\n    format => \"json_batch\"\n    content_type => \"application/json\"\n    headers => {\n      \"Authorization\" => \"Bearer {{api_key}}\"\n      \"X-P-Stream\" => \"{{stream_name}}\"\n      {{tenant_header_logstash}}\n    }\n  }\n}",
+          "help": "Keep your existing input and filter blocks if Logstash already processes events."
         },
         "resource_label": "Telemetry Agents",
         "resource_order": 4
@@ -378,6 +408,12 @@
         "assets": {
           "logo": "assets/syslog-ng.svg"
         },
+        "configuration": {
+          "title": "Syslog-ng configuration",
+          "language": "bash",
+          "template": "destination d_parseable {\n  http(\n    url(\"{{ingestion_url}}\")\n    method(\"POST\")\n    headers(\n      \"Content-Type: application/json\"\n      \"Authorization: Bearer {{api_key}}\"\n      \"X-P-Stream: {{stream_name}}\"\n      {{tenant_header_syslog}}\n    )\n    body(\"$(format-json --scope rfc5424 --scope nv-pairs)\")\n  );\n};\n\nlog {\n  source(s_src);\n  destination(d_parseable);\n};",
+          "help": "Use your existing source block if syslog-ng already receives events."
+        },
         "resource_label": "Telemetry Agents",
         "resource_order": 4
       },
@@ -395,6 +431,12 @@
         },
         "assets": {
           "logo": "assets/vector.svg"
+        },
+        "configuration": {
+          "title": "Vector configuration",
+          "language": "toml",
+          "template": "[sources.logs]\ntype = \"file\"\ninclude = [\"/var/log/**/*.log\"]\n\n[sinks.parseable]\ntype = \"http\"\ninputs = [\"logs\"]\nuri = \"{{ingestion_url}}\"\nmethod = \"post\"\ncompression = \"gzip\"\n\n[sinks.parseable.encoding]\ncodec = \"json\"\n\n[sinks.parseable.request.headers]\nContent-Type = \"application/json\"\nAuthorization = \"Bearer {{api_key}}\"\nX-P-Stream = \"{{stream_name}}\"\n{{tenant_header}}",
+          "help": "Change the file source to match the logs Vector should collect."
         },
         "resource_label": "Telemetry Agents",
         "resource_order": 4
@@ -420,6 +462,12 @@
         },
         "assets": {
           "logo": "assets/elastic.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit parallel-ingestion configuration",
+          "language": "yaml",
+          "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: tail\n      path: /var/log/*.log\n      tag: logs\n\n  outputs:\n    - name: es\n      match: '*'\n      host: elasticsearch\n      port: 9200\n      index: logs\n\n    - name: http\n      match: '*'\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+          "help": "Use parallel outputs during migration, then remove the Elasticsearch output after cut-over."
         },
         "resource_label": "Databases",
         "resource_order": 5
@@ -522,6 +570,12 @@
         "assets": {
           "logo": "assets/aws-ecs.svg"
         },
+        "configuration": {
+          "title": "AWS FireLens output configuration",
+          "language": "bash",
+          "template": "[OUTPUT]\n    Name   http\n    Match  *\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+          "help": "Use this Fluent Bit output with the FireLens log router in your ECS task definition."
+        },
         "resource_label": "Containers",
         "resource_order": 6
       },
@@ -540,6 +594,12 @@
         "assets": {
           "logo": "assets/aws-eks.svg"
         },
+        "configuration": {
+          "title": "Fluent Bit configuration for Amazon EKS",
+          "language": "bash",
+          "template": "[INPUT]\n    Name              tail\n    Path              /var/log/containers/*.log\n    Parser            cri\n    Tag               kube.*\n    Mem_Buf_Limit     50MB\n    Skip_Long_Lines   On\n\n[FILTER]\n    Name                kubernetes\n    Match               kube.*\n    Merge_Log           On\n    Keep_Log            Off\n\n[OUTPUT]\n    Name   http\n    Match  kube.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+          "help": "Deploy this as the Fluent Bit DaemonSet configuration in your EKS cluster."
+        },
         "resource_label": "Containers",
         "resource_order": 6
       },
@@ -557,6 +617,12 @@
         },
         "assets": {
           "logo": "assets/azure-aks.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit configuration for Azure AKS",
+          "language": "bash",
+          "template": "[INPUT]\n    Name              tail\n    Path              /var/log/containers/*.log\n    Parser            cri\n    Tag               kube.*\n    Mem_Buf_Limit     50MB\n    Skip_Long_Lines   On\n\n[FILTER]\n    Name                kubernetes\n    Match               kube.*\n    Merge_Log           On\n    Keep_Log            Off\n\n[OUTPUT]\n    Name   http\n    Match  kube.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+          "help": "Deploy this as the Fluent Bit DaemonSet configuration in your AKS cluster."
         },
         "resource_label": "Containers",
         "resource_order": 6
@@ -577,6 +643,12 @@
         "assets": {
           "logo": "assets/docker.svg"
         },
+        "configuration": {
+          "title": "Fluent Bit configuration for Docker",
+          "language": "yaml",
+          "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: forward\n      listen: 0.0.0.0\n      port: 24224\n      tag: docker.*\n\n  outputs:\n    - name: http\n      match: docker.*\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+          "help": "Configure Docker's Fluentd logging driver to send container logs to port 24224."
+        },
         "resource_label": "Containers",
         "resource_order": 6
       },
@@ -594,6 +666,12 @@
         },
         "assets": {
           "logo": "assets/gcp-gke.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit configuration for Google GKE",
+          "language": "bash",
+          "template": "[INPUT]\n    Name              tail\n    Path              /var/log/containers/*.log\n    Parser            cri\n    Tag               kube.*\n    Mem_Buf_Limit     50MB\n    Skip_Long_Lines   On\n\n[FILTER]\n    Name                kubernetes\n    Match               kube.*\n    Merge_Log           On\n    Keep_Log            Off\n\n[OUTPUT]\n    Name   http\n    Match  kube.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+          "help": "Deploy this as the Fluent Bit DaemonSet configuration in your GKE cluster."
         },
         "resource_label": "Containers",
         "resource_order": 6
@@ -613,6 +691,12 @@
         },
         "assets": {
           "logo": "assets/kubernetes.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit configuration for Kubernetes",
+          "language": "bash",
+          "template": "[INPUT]\n    Name              tail\n    Path              /var/log/containers/*.log\n    Parser            cri\n    Tag               kube.*\n    Mem_Buf_Limit     50MB\n    Skip_Long_Lines   On\n\n[FILTER]\n    Name                kubernetes\n    Match               kube.*\n    Merge_Log           On\n    Keep_Log            Off\n\n[OUTPUT]\n    Name   http\n    Match  kube.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+          "help": "Use this output in a Fluent Bit DaemonSet with access to Kubernetes container logs."
         },
         "resource_label": "Containers",
         "resource_order": 6
@@ -675,6 +759,12 @@
         "assets": {
           "logo": "assets/rabbitmq.svg"
         },
+        "configuration": {
+          "title": "Fluent Bit configuration for RabbitMQ",
+          "language": "yaml",
+          "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: rabbitmq\n      host: rabbitmq\n      port: 5672\n      user: guest\n      password: guest\n      queue: logs\n      vhost: /\n\n  outputs:\n    - name: http\n      match: '*'\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+          "help": "Replace the RabbitMQ connection, queue, and credentials before starting Fluent Bit."
+        },
         "resource_label": "Streaming",
         "resource_order": 7
       },
@@ -718,6 +808,12 @@
         },
         "assets": {
           "logo": "assets/argo-cd.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit configuration for ArgoCD",
+          "language": "bash",
+          "template": "[SERVICE]\n    Flush     5\n    Log_Level info\n\n[INPUT]\n    Name   tail\n    Path   /var/log/containers/argocd-*.log\n    Parser cri\n    Tag    argocd.*\n\n[FILTER]\n    Name      kubernetes\n    Match     argocd.*\n    Merge_Log On\n\n[OUTPUT]\n    Name   http\n    Match  argocd.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}\n    {{tenant_header_fluent_bit}}",
+          "help": "Deploy Fluent Bit where it can read ArgoCD container logs."
         },
         "resource_label": "CI/CD",
         "resource_order": 8
@@ -790,6 +886,12 @@
         },
         "assets": {
           "logo": "assets/jenkins.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit configuration for Jenkins",
+          "language": "yaml",
+          "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: tail\n      path: /var/jenkins_home/jobs/*/builds/*/log\n      tag: jenkins.build\n      refresh_interval: 5\n\n  outputs:\n    - name: http\n      match: jenkins.*\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+          "help": "Mount Jenkins home read-only into Fluent Bit so it can tail build logs."
         },
         "resource_label": "CI/CD",
         "resource_order": 8
@@ -870,6 +972,12 @@
         "assets": {
           "logo": "assets/azure-events-hubs.svg"
         },
+        "configuration": {
+          "title": "Fluent Bit configuration for Azure Event Hubs",
+          "language": "yaml",
+          "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: azure_event_hub\n      connection_string: ${EVENTHUB_CONNECTION}\n      hub_name: your-event-hub\n      consumer_group: $Default\n\n  outputs:\n    - name: http\n      match: '*'\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+          "help": "Set EVENTHUB_CONNECTION and replace the Event Hub name before starting Fluent Bit."
+        },
         "resource_label": "Cloud Providers",
         "resource_order": 9
       },
@@ -899,6 +1007,30 @@
     "order": 10,
     "items": [
       {
+        "id": "corelight",
+        "name": "Corelight",
+        "resource": "security",
+        "telemetry_types": [
+          "logs"
+        ],
+        "description": "Send Corelight network security telemetry to Parseable through Vector",
+        "isOtel": false,
+        "links": {
+          "docs": "https://www.parseable.com/docs/ingest-data/security/corelight"
+        },
+        "assets": {
+          "logo": "assets/corelight.svg"
+        },
+        "configuration": {
+          "title": "Vector configuration",
+          "language": "toml",
+          "template": "[sources.corelight]\ntype = \"syslog\"\nmode = \"tcp\"\naddress = \"0.0.0.0:5514\"\n\n[transforms.corelight_json]\ntype = \"remap\"\ninputs = [\"corelight\"]\nsource = '''\nevent = parse_json!(.message)\n. = merge(., event)\n.source = \"corelight\"\n'''\n\n[sinks.parseable]\ntype = \"http\"\ninputs = [\"corelight_json\"]\nuri = \"{{ingestion_url}}\"\nmethod = \"post\"\ncompression = \"gzip\"\n\n[sinks.parseable.encoding]\ncodec = \"json\"\n\n[sinks.parseable.request.headers]\nContent-Type = \"application/json\"\nAuthorization = \"Bearer {{api_key}}\"\nX-P-Stream = \"{{stream_name}}\"\n{{tenant_header}}",
+          "help": "Configure Corelight to send TCP syslog to the Vector host on port 5514."
+        },
+        "resource_label": "Security",
+        "resource_order": 10
+      },
+      {
         "id": "falco",
         "name": "Falco",
         "resource": "security",
@@ -912,6 +1044,12 @@
         },
         "assets": {
           "logo": "assets/falco.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit configuration for Falco",
+          "language": "yaml",
+          "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: tail\n      path: /var/log/falco/events.json\n      tag: falco\n      parser: json\n\n  outputs:\n    - name: http\n      match: falco\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+          "help": "Enable Falco JSON file output and mount its log directory into Fluent Bit."
         },
         "resource_label": "Security",
         "resource_order": 10
@@ -948,6 +1086,12 @@
         },
         "assets": {
           "logo": "assets/trivy.svg"
+        },
+        "configuration": {
+          "title": "Fluent Bit configuration for Trivy Operator",
+          "language": "yaml",
+          "template": "service:\n  flush: 30\n  log_level: info\n\npipeline:\n  inputs:\n    - name: kubernetes_events\n      tag: k8s_events\n      kube_url: https://kubernetes.default.svc\n\n  filters:\n    - name: grep\n      match: k8s_events\n      regex: involvedObject.kind VulnerabilityReport\n\n  outputs:\n    - name: http\n      match: k8s_events\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+          "help": "Use with Trivy Operator to forward Kubernetes vulnerability report events."
         },
         "resource_label": "Security",
         "resource_order": 10
