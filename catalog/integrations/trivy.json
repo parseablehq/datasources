@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/trivy.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for Trivy Operator",
+    "language": "yaml",
+    "template": "service:\n  flush: 30\n  log_level: info\n\npipeline:\n  inputs:\n    - name: kubernetes_events\n      tag: k8s_events\n      kube_url: https://kubernetes.default.svc\n\n  filters:\n    - name: grep\n      match: k8s_events\n      regex: involvedObject.kind VulnerabilityReport\n\n  outputs:\n    - name: http\n      match: k8s_events\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+    "help": "Use with Trivy Operator to forward Kubernetes vulnerability report events."
   }
 }

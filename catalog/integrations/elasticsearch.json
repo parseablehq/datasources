@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/elastic.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit parallel-ingestion configuration",
+    "language": "yaml",
+    "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: tail\n      path: /var/log/*.log\n      tag: logs\n\n  outputs:\n    - name: es\n      match: '*'\n      host: elasticsearch\n      port: 9200\n      index: logs\n\n    - name: http\n      match: '*'\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+    "help": "Use parallel outputs during migration, then remove the Elasticsearch output after cut-over."
   }
 }

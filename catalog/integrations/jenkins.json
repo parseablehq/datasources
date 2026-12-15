@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/jenkins.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for Jenkins",
+    "language": "yaml",
+    "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: tail\n      path: /var/jenkins_home/jobs/*/builds/*/log\n      tag: jenkins.build\n      refresh_interval: 5\n\n  outputs:\n    - name: http\n      match: jenkins.*\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+    "help": "Mount Jenkins home read-only into Fluent Bit so it can tail build logs."
   }
 }

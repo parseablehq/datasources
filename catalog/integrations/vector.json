@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/vector.svg"
+  },
+  "configuration": {
+    "title": "Vector configuration",
+    "language": "toml",
+    "template": "[sources.logs]\ntype = \"file\"\ninclude = [\"/var/log/**/*.log\"]\n\n[sinks.parseable]\ntype = \"http\"\ninputs = [\"logs\"]\nuri = \"{{ingestion_url}}\"\nmethod = \"post\"\ncompression = \"gzip\"\n\n[sinks.parseable.encoding]\ncodec = \"json\"\n\n[sinks.parseable.request.headers]\nContent-Type = \"application/json\"\nAuthorization = \"Bearer {{api_key}}\"\nX-P-Stream = \"{{stream_name}}\"\n{{tenant_header}}",
+    "help": "Change the file source to match the logs Vector should collect."
   }
 }

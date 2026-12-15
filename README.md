@@ -102,6 +102,27 @@ Docs never modify or regenerate catalog data.
 - ✅ Always run `pnpm build` before committing
 - ✅ Commit generated files when they change
 
+## Integration-specific configuration
+
+An integration may provide a `configuration` object with `title`, `language`,
+`template`, and optional `help`. Prism interpolates these template variables:
+
+- `{{ingestion_url}}`
+- `{{ingestion_host}}`
+- `{{ingestion_port}}`
+- `{{ingestion_path}}`
+- `{{json_ingestion_url}}`
+- `{{json_ingestion_path}}`
+- `{{ingestion_tls}}`
+- `{{ingestion_tls_lower}}`
+- `{{api_key}}`
+- `{{stream_name}}`
+- `{{tenant_header}}`
+- `{{tenant_header_syslog}}`
+- `{{tenant_header_json}}`
+- `{{tenant_header_logstash}}`
+- `{{tenant_header_fluent_bit}}`
+
 ## Why this design
 
 - One file per integration scales cleanly and avoids merge conflicts

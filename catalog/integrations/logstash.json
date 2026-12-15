@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/logstash.svg"
+  },
+  "configuration": {
+    "title": "Logstash pipeline",
+    "language": "bash",
+    "template": "input {\n  beats {\n    port => 5044\n  }\n}\n\nfilter {\n  mutate {\n    add_field => { \"source_agent\" => \"logstash\" }\n  }\n}\n\noutput {\n  http {\n    url => \"{{ingestion_url}}\"\n    http_method => \"post\"\n    format => \"json_batch\"\n    content_type => \"application/json\"\n    headers => {\n      \"Authorization\" => \"Bearer {{api_key}}\"\n      \"X-P-Stream\" => \"{{stream_name}}\"\n      {{tenant_header_logstash}}\n    }\n  }\n}",
+    "help": "Keep your existing input and filter blocks if Logstash already processes events."
   }
 }

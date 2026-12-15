@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/azure-events-hubs.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for Azure Event Hubs",
+    "language": "yaml",
+    "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: azure_event_hub\n      connection_string: ${EVENTHUB_CONNECTION}\n      hub_name: your-event-hub\n      consumer_group: $Default\n\n  outputs:\n    - name: http\n      match: '*'\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+    "help": "Set EVENTHUB_CONNECTION and replace the Event Hub name before starting Fluent Bit."
   }
 }

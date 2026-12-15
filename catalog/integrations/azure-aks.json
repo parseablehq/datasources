@@ -12,5 +12,11 @@
   },
   "assets": {
     "logo": "assets/azure-aks.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for Azure AKS",
+    "language": "bash",
+    "template": "[INPUT]\n    Name              tail\n    Path              /var/log/containers/*.log\n    Parser            cri\n    Tag               kube.*\n    Mem_Buf_Limit     50MB\n    Skip_Long_Lines   On\n\n[FILTER]\n    Name                kubernetes\n    Match               kube.*\n    Merge_Log           On\n    Keep_Log            Off\n\n[OUTPUT]\n    Name   http\n    Match  kube.*\n    Host   {{ingestion_host}}\n    Port   {{ingestion_port}}\n    URI    {{json_ingestion_path}}\n    TLS    {{ingestion_tls}}\n    Format json\n    Header Authorization Bearer {{api_key}}\n    Header X-P-Stream {{stream_name}}",
+    "help": "Deploy this as the Fluent Bit DaemonSet configuration in your AKS cluster."
   }
 }

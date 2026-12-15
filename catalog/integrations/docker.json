@@ -13,5 +13,11 @@
   },
   "assets": {
     "logo": "assets/docker.svg"
+  },
+  "configuration": {
+    "title": "Fluent Bit configuration for Docker",
+    "language": "yaml",
+    "template": "service:\n  flush: 5\n  log_level: info\n\npipeline:\n  inputs:\n    - name: forward\n      listen: 0.0.0.0\n      port: 24224\n      tag: docker.*\n\n  outputs:\n    - name: http\n      match: docker.*\n      host: {{ingestion_host}}\n      port: {{ingestion_port}}\n      uri: {{json_ingestion_path}}\n      tls: {{ingestion_tls_lower}}\n      format: json\n      header: Authorization Bearer {{api_key}}\n      header: X-P-Stream {{stream_name}}",
+    "help": "Configure Docker's Fluentd logging driver to send container logs to port 24224."
   }
 }
